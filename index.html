@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexoprime POS — Retail & Pharmacy Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --card: #273549;
+      --accent: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand { font-weight: 700; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .badge { background: rgba(16, 185, 129, 0.15); color: var(--accent); font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .stats { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); }
+    .stats strong { color: var(--text); }
+    main {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      padding: 18px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+    .section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; }
+    .controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem;
+    }
+    .cats { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    }
+    .cat-btn.active { background: var(--accent); color: #052e16; font-weight: 600; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; }
+    .item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; cursor: pointer; transition: transform 0.1s, border-color 0.15s;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .item:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .item-cat { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .item-name { font-weight: 600; font-size: 0.95rem; margin: 4px 0 8px; }
+    .item-footer { display: flex; justify-content: space-between; align-items: center; }
+    .price { color: var(--accent); font-weight: 700; font-size: 0.95rem; }
+    .stock { font-size: 0.75rem; color: var(--muted); }
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .clear-btn { background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem; }
+    .cart-list { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 180px; max-height: 360px; overflow-y: auto; }
+    .cart-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 10px; border-radius: 8px; gap: 8px; }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; font-weight: 700; }
+    .summary { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sum-row { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--muted); }
+    .sum-total { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700; color: var(--text); margin-top: 4px; }
+    .pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .pay-btn { padding: 12px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.95rem; }
+    .pay-momo { background: #facc15; color: #1e293b; }
+    .pay-cash { background: var(--accent); color: #052e16; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: #ffffff; color: #0f172a; padding: 22px; border-radius: 12px;
+      max-width: 360px; width: 100%; font-family: "Courier New", monospace;
+    }
+    .modal h3 { text-align: center; margin-bottom: 4px; }
+    .modal p.sub { text-align: center; font-size: 0.8rem; color: #475569; margin-bottom: 12px; }
+    .r-line { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 5px 0; }
+    .r-div { border-top: 1px dashed #94a3b8; margin: 10px 0; }
+    .close-modal {
+      margin-top: 14px; width: 100%; padding: 10px; background: #0f172a; color: #fff;
+      border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Nexoprime POS <span class="badge">LIVE DEMO</span></div>
+    <div class="stats">
+      <span>Today's Sales: <strong id="dailySales">GHS 0.00</strong></span>
+      <span>Orders: <strong id="dailyOrders">0</strong></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search product or SKU..." />
+        <div class="cats" id="categoryBar"></div>
+      </div>
+      <div class="grid" id="productGrid"></div>
+    </section>
+
+    <section class="section">
+      <div class="cart-header">
+        <h3>Current Sale</h3>
+        <button type="button" class="clear-btn" id="clearCartBtn">Clear</button>
+      </div>
+      <div class="cart-list" id="cartList"></div>
+      <div class="summary">
+        <div class="sum-row"><span>Subtotal</span><span id="subtotal">GHS 0.00</span></div>
+        <div class="sum-row"><span>VAT / Levies (0% Demo)</span><span>GHS 0.00</span></div>
+        <div class="sum-total"><span>Total</span><span id="total">GHS 0.00</span></div>
+        <div class="pay-methods">
+          <button type="button" class="pay-btn pay-momo" id="momoBtn">Pay via MoMo</button>
+          <button type="button" class="pay-btn pay-cash" id="cashBtn">Cash Checkout</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="receiptModal">
+    <div class="modal">
+      <h3>NEXOPRIME DEMO STORE</h3>
+      <p class="sub">Kumasi, Ghana &bull; Receipt #<span id="rNum"></span></p>
+      <div class="r-div"></div>
+      <div id="rItems"></div>
+      <div class="r-div"></div>
+      <div class="r-line"><strong>TOTAL PAID</strong><strong id="rTotal"></strong></div>
+      <div class="r-line"><span>Method</span><span id="rMethod"></span></div>
+      <p style="text-align:center;font-size:0.75rem;margin-top:12px;color:#475569;">Built by Nexoprime Technologies</p>
+      <button type="button" class="close-modal" id="closeModalBtn">New Sale</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var products = [
+        { id: 1, name: "Paracetamol 500mg (Box)", cat: "Pharmacy", price: 18.00, stock: 42 },
+        { id: 2, name: "Vitamin C 1000mg", cat: "Pharmacy", price: 35.00, stock: 25 },
+        { id: 3, name: "Hand Sanitizer 250ml", cat: "Pharmacy", price: 22.00, stock: 30 },
+        { id: 4, name: "Jollof Rice + Chicken", cat: "Restaurant", price: 55.00, stock: 18 },
+        { id: 5, name: "Fried Rice + Tilapia", cat: "Restaurant", price: 75.00, stock: 12 },
+        { id: 6, name: "Fresh Sobolo (500ml)", cat: "Drinks", price: 12.00, stock: 50 },
+        { id: 7, name: "Bottled Water (750ml)", cat: "Drinks", price: 5.00, stock: 90 },
+        { id: 8, name: "USB-C Fast Charger", cat: "Electronics", price: 85.00, stock: 15 },
+        { id: 9, name: "Wireless Earbuds", cat: "Electronics", price: 160.00, stock: 9 }
+      ];
+
+      var cart = [];
+      var selectedCat = "All";
+      var salesTotal = 0;
+      var orderCount = 0;
+
+      var categoryBar = document.getElementById("categoryBar");
+      var productGrid = document.getElementById("productGrid");
+      var searchInput = document.getElementById("searchInput");
+      var cartList = document.getElementById("cartList");
+
+      function getCategories() {
+        var list = ["All"];
+        for (var i = 0; i < products.length; i++) {
+          if (list.indexOf(products[i].cat) === -1) {
+            list.push(products[i].cat);
+          }
+        }
+        return list;
+      }
+
+      function renderCategories() {
+        var cats = getCategories();
+        categoryBar.innerHTML = "";
+        for (var i = 0; i < cats.length; i++) {
+          (function (catName) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cat-btn" + (catName === selectedCat ? " active" : "");
+            btn.textContent = catName;
+            btn.addEventListener("click", function () {
+              selectedCat = catName;
+              renderCategories();
+              renderProducts();
+            });
+            categoryBar.appendChild(btn);
+          })(cats[i]);
+        }
+      }
+
+      function renderProducts() {
+        var q = (searchInput.value || "").toLowerCase().trim();
+        productGrid.innerHTML = "";
+        for (var i = 0; i < products.length; i++) {
+          var p = products[i];
+          var matchesCat = selectedCat === "All" || p.cat === selectedCat;
+          var matchesQuery = !q || p.name.toLowerCase().indexOf(q) !== -1 || p.cat.toLowerCase().indexOf(q) !== -1;
+          if (!matchesCat || !matchesQuery) continue;
+
+          (function (prod) {
+            var card = document.createElement("div");
+            card.className = "item";
+            card.innerHTML =
+              "<div>" +
+                '<div class="item-cat">' + prod.cat + "</div>" +
+                '<div class="item-name">' + prod.name + "</div>" +
+              "</div>" +
+              '<div class="item-footer">' +
+                '<span class="price">GHS ' + prod.price.toFixed(2) + "</span>" +
+                '<span class="stock">' + prod.stock + " left</span>" +
+              "</div>";
+            card.addEventListener("click", function () {
+              addToCart(prod.id);
+            });
+            productGrid.appendChild(card);
+          })(p);
+        }
+      }
+
+      function findProduct(id) {
+        for (var i = 0; i < products.length; i++) {
+          if (products[i].id === id) return products[i];
+        }
+        return null;
+      }
+
+      function addToCart(id) {
+        var prod = findProduct(id);
+        if (!prod || prod.stock <= 0) {
+          alert("Out of stock!");
+          return;
+        }
+        var found = null;
+        for (var i = 0; i < cart.length; i++) {
+          if (cart[i].id === id) {
+            found = cart[i];
+            break;
+          }
+        }
+        if (found) {
+          if (found.qty >= prod.stock) {
+            alert("Max available stock reached.");
+            return;
+          }
+          found.qty += 1;
+        } else {
+          cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+        }
+        renderCart();
+      }
+
+      function changeQty(id, delta) {
+        for (var i = 0; i < cart.length; i++) {
+          if (cart[i].id === id) {
+            var prod = findProduct(id);
+            var nextQty = cart[i].qty + delta;
+            if (nextQty <= 0) {
+              cart.splice(i, 1);
+            } else if (prod && nextQty > prod.stock) {
+              cart[i].qty = prod.stock;
+            } else {
+              cart[i].qty = nextQty;
+            }
+            break;
+          }
+        }
+        renderCart();
+      }
+
+      function renderCart() {
+        cartList.innerHTML = "";
+        if (cart.length === 0) {
+          var empty = document.createElement("p");
+          empty.style.color = "var(--muted)";
+          empty.style.textAlign = "center";
+          empty.style.marginTop = "40px";
+          empty.style.fontSize = "0.9rem";
+          empty.textContent = "Tap any product on the left to start a sale";
+          cartList.appendChild(empty);
+          document.getElementById("subtotal").textContent = "GHS 0.00";
+          document.getElementById("total").textContent = "GHS 0.00";
+          return;
+        }
+
+        var total = 0;
+        for (var i = 0; i < cart.length; i++) {
+          (function (item) {
+            var line = item.price * item.qty;
+            total += line;
+
+            var row = document.createElement("div");
+            row.className = "cart-row";
+
+            var info = document.createElement("div");
+            info.innerHTML =
+              '<div style="font-weight:600;font-size:0.9rem;">' + item.name + "</div>" +
+              '<div style="font-size:0.8rem;color:var(--muted);">GHS ' + item.price.toFixed(2) + " &times; " + item.qty + "</div>";
+
+            var qtyBox = document.createElement("div");
+            qtyBox.className = "qty-box";
+
+            var minusBtn = document.createElement("button");
+            minusBtn.type = "button";
+            minusBtn.className = "qty-btn";
+            minusBtn.textContent = "-";
+            minusBtn.addEventListener("click", function () { changeQty(item.id, -1); });
+
+            var qtySpan = document.createElement("span");
+            qtySpan.textContent = String(item.qty);
+
+            var plusBtn = document.createElement("button");
+            plusBtn.type = "button";
+            plusBtn.className = "qty-btn";
+            plusBtn.textContent = "+";
+            plusBtn.addEventListener("click", function () { changeQty(item.id, 1); });
+
+            qtyBox.appendChild(minusBtn);
+            qtyBox.appendChild(qtySpan);
+            qtyBox.appendChild(plusBtn);
+
+            row.appendChild(info);
+            row.appendChild(qtyBox);
+            cartList.appendChild(row);
+          })(cart[i]);
+        }
+
+        document.getElementById("subtotal").textContent = "GHS " + total.toFixed(2);
+        document.getElementById("total").textContent = "GHS " + total.toFixed(2);
+      }
+
+      function checkout(method) {
+        if (cart.length === 0) {
+          alert("Add at least one item to checkout.");
+          return;
+        }
+        var total = 0;
+        var rItems = document.getElementById("rItems");
+        rItems.innerHTML = "";
+
+        for (var i = 0; i < cart.length; i++) {
+          var c = cart[i];
+          var line = c.price * c.qty;
+          total += line;
+          var prod = findProduct(c.id);
+          if (prod) prod.stock = Math.max(0, prod.stock - c.qty);
+
+          var rLine = document.createElement("div");
+          rLine.className = "r-line";
+          rLine.innerHTML = "<span>" + c.qty + "x " + c.name + "</span><span>GHS " + line.toFixed(2) + "</span>";
+          rItems.appendChild(rLine);
+        }
+
+        salesTotal += total;
+        orderCount += 1;
+        document.getElementById("dailySales").textContent = "GHS " + salesTotal.toFixed(2);
+        document.getElementById("dailyOrders").textContent = String(orderCount);
+        document.getElementById("rNum").textContent = String(Math.floor(100000 + Math.random() * 900000));
+        document.getElementById("rTotal").textContent = "GHS " + total.toFixed(2);
+        document.getElementById("rMethod").textContent = method;
+        document.getElementById("receiptModal").style.display = "flex";
+
+        cart = [];
+        renderCart();
+        renderProducts();
+      }
+
+      document.getElementById("clearCartBtn").addEventListener("click", function () {
+        cart = [];
+        renderCart();
+      });
+      document.getElementById("momoBtn").addEventListener("click", function () { checkout("MoMo / Paystack"); });
+      document.getElementById("cashBtn").addEventListener("click", function () { checkout("Cash"); });
+      document.getElementById("closeModalBtn").addEventListener("click", function () {
+        document.getElementById("receiptModal").style.display = "none";
+      });
+      searchInput.addEventListener("input", renderProducts);
+
+      renderCategories();
+      renderProducts();
+      renderCart();
+    })();
+  </script>
+</body>
+</html>
